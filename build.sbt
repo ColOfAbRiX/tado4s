@@ -24,7 +24,8 @@ Global / run / fork              := true
 Global / onChangedBuildSource    := ReloadOnSourceChanges
 Global / tpolecatExcludeOptions ++= Set(ScalacOptions.warnUnusedLocals, ScalacOptions.warnUnusedImports)
 Test / tpolecatScalacOptions     := Set.empty
-isSnapshot := true
+ThisBuild / versionScheme        := Some("early-semver")
+ThisBuild / isSnapshot           := version.value.endsWith("-SNAPSHOT")
 addCommandAlias(
   "styleApply",
   "; set ThisBuild / scalacOptions += \"-Wunused:all\"; scalafixEnable; scalafixAll; session clear; scalafmtAll"
