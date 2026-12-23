@@ -53,19 +53,25 @@ object Tado4sConfig {
       }
 
   given ConfigReader[FiniteDuration] =
-    ConfigReader.fromString:
-      ConvertHelpers.optF: str =>
+    ConfigReader.fromString {
+      ConvertHelpers.optF { str =>
         Some(Duration(str)).collect { case fd: FiniteDuration => fd }
+      }
+    }
 
   given ConfigReader[Uri] =
-    ConfigReader.fromString:
-      ConvertHelpers.tryF: str =>
+    ConfigReader.fromString {
+      ConvertHelpers.tryF { str =>
         Uri.fromString(str).toTry
+      }
+    }
 
   given ConfigReader[Path] =
-    ConfigReader.fromString:
-      ConvertHelpers.optF: str =>
+    ConfigReader.fromString {
+      ConvertHelpers.optF { str =>
         val expanded = str.replaceFirst("^~", System.getProperty("user.home"))
         Some(Paths.get(expanded))
+      }
+    }
 
 }

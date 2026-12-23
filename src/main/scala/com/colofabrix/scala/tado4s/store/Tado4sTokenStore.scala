@@ -41,8 +41,11 @@ object Tado4sTokenStore {
    */
   def clear[F[_]: Sync](tokenPath: Path): F[Unit] =
     Sync[F].blocking {
-      try Files.deleteIfExists(tokenPath)
-      catch case _: java.io.IOException => ()
+      try {
+        Files.deleteIfExists(tokenPath)
+      } catch {
+        case _: java.io.IOException => ()
+      }
       ()
     }
 

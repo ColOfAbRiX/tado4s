@@ -73,19 +73,22 @@ trait Tado4sDSL {
       durationInSeconds: Option[Int] = None,
     ): F[ZoneOverlayResponse] =
       val termination = ZoneOverlayRequest.Termination(`type` = terminationType, durationInSeconds = durationInSeconds)
-      val setting     =
+      
+      val setting =
         ZoneOverlayRequest.Setting(
           `type` = "HEATING",
           power = "ON",
           temperature = Some(ZoneOverlayRequest.Temperature(celsius = Some(temperatureCelsius), fahrenheit = None)),
         )
 
-      client.setZoneOverlay(SetZoneOverlayRequest(
-        homeId = homeId,
-        zoneId = zoneId,
-        setting = setting,
-        termination = termination,
-      ))
+      client.setZoneOverlay(
+        SetZoneOverlayRequest(
+          homeId = homeId,
+          zoneId = zoneId,
+          setting = setting,
+          termination = termination,
+        ),
+      )
 
     /**
      * Turn off heating until next schedule change
@@ -99,12 +102,14 @@ trait Tado4sDSL {
       val setting     = ZoneOverlayRequest.Setting(`type` = "HEATING", power = "OFF", temperature = None)
       val termination = ZoneOverlayRequest.Termination(`type` = terminationType, durationInSeconds = durationInSeconds)
 
-      client.setZoneOverlay(SetZoneOverlayRequest(
-        homeId = homeId,
-        zoneId = zoneId,
-        setting = setting,
-        termination = termination,
-      ))
+      client.setZoneOverlay(
+        SetZoneOverlayRequest(
+          homeId = homeId,
+          zoneId = zoneId,
+          setting = setting,
+          termination = termination,
+        ),
+      )
 
     /**
      * Resume schedule (delete overlay)

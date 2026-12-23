@@ -106,7 +106,7 @@ class TadoApiDecoders extends AnyFreeSpecLike with Matchers with EitherValues {
   private def loadJson(file: String): String =
     Source
       .fromResource(s"sample_api/$file")
-      .getLines
+      .getLines()
       .map(_.replaceAll("\\s*//.*$", ""))
       .mkString
 

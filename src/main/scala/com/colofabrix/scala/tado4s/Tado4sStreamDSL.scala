@@ -8,8 +8,8 @@ import java.time.LocalDate
 /**
  * Streaming DSL for Tado4s client.
  *
- * Provides fs2 streaming over day report data, which is the primary use case for streaming
- * since a day report covers only a single day and users typically want data across date ranges.
+ * Provides fs2 streaming over day report data, which is the primary use case for streaming since a day report covers
+ * only a single day and users typically want data across date ranges.
  */
 trait Tado4sStreamDSL {
 
@@ -25,12 +25,7 @@ trait Tado4sStreamDSL {
      * @param from Start date (inclusive)
      * @param to End date (inclusive)
      */
-    def streamZoneDayReports(
-      homeId: Int,
-      zoneId: Int,
-      from: LocalDate,
-      to: LocalDate,
-    ): Stream[F, DayReportResponse] =
+    def streamZoneDayReports(homeId: Int, zoneId: Int, from: LocalDate, to: LocalDate): Stream[F, DayReportResponse] =
       Stream
         .emits {
           from.toEpochDay.to(to.toEpochDay)

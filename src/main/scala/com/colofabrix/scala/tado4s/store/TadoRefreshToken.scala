@@ -17,11 +17,12 @@ object TadoRefreshToken {
   given ConfigReader[OffsetDateTime] =
     ConfigReader.fromString(s => Right(OffsetDateTime.parse(s)))
 
-  given ConfigWriter[TadoRefreshToken] = (token: TadoRefreshToken) =>
-    ConfigFactory
-      .empty()
-      .withValue("token", ConfigValueFactory.fromAnyRef(token.token))
-      .withValue("issue-time", ConfigValueFactory.fromAnyRef(token.issueTime.toString))
-      .root()
+  given ConfigWriter[TadoRefreshToken] =
+    (token: TadoRefreshToken) =>
+      ConfigFactory
+        .empty()
+        .withValue("token", ConfigValueFactory.fromAnyRef(token.token))
+        .withValue("issue-time", ConfigValueFactory.fromAnyRef(token.issueTime.toString))
+        .root()
 
 }

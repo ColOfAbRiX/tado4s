@@ -47,7 +47,7 @@ final class TimeSlots[A] private (val resolution: FiniteDuration, private val st
       val fromTimeSlot       = roundToTimeSlot(realFrom)
 
       val slottedTo  = roundToTimeSlot(realTo)
-      val toTimeSlot = if (realTo === slottedTo) roundToTimeSlot(realTo.minusSeconds(1)) else slottedTo
+      val toTimeSlot = if realTo === slottedTo then roundToTimeSlot(realTo.minusSeconds(1)) else slottedTo
 
       val timedValues = values.map(TimeValue.TimeSpanValue(from, to, _))
       val newStore    = addRangeToStore(store, resolution, fromTimeSlot, toTimeSlot, timedValues)
@@ -145,11 +145,12 @@ final class TimeSlots[A] private (val resolution: FiniteDuration, private val st
     (resolution, store).hashCode()
 
   override def equals(obj: Any): Boolean =
-    obj match
+    obj match {
       case other: TimeSlots[_] =>
         resolution === other.resolution && store.equals(other.store)
       case _ =>
         false
+    }
 
   override def toString(): String =
     val prettyStore = store.toString().replaceAll("(^[^\\(]+\\(|\\)$)", "")
@@ -229,28 +230,33 @@ object TimeSlots {
   object TimeValue {
 
     extension [A](self: TimeValue[A]) {
-      def get: A = self match
-        case InstantValue(_, value)     => value
-        case TimeSpanValue(_, _, value) => value
+      def get: A =
+        self match {
+          case InstantValue(_, value)     => value
+          case TimeSpanValue(_, _, value) => value
+        }
     }
 
-    given Functor[TimeValue] with
+    given Functor[TimeValue] with {
       def map[A, B](fa: TimeValue[A])(f: A => B): TimeValue[B] =
         fa match {
           case TimeValue.InstantValue(time, value)      => TimeValue.InstantValue(time, f(value))
           case TimeValue.TimeSpanValue(from, to, value) => TimeValue.TimeSpanValue(from, to, f(value))
         }
+    }
 
-    given [A: Show]: Show[TimeValue[A]] with
+    given [A: Show]: Show[TimeValue[A]] with {
       def show(value: TimeValue[A]): String =
         value match {
           case TimeValue.InstantValue(time, value)      => s"${time.show}> ${value.show}"
           case TimeValue.TimeSpanValue(from, to, value) => s"${from.show} ~ ${to.show}> ${value.show}"
         }
+    }
 
-    given Show[OffsetDateTime] with
+    given Show[OffsetDateTime] with {
       def show(value: OffsetDateTime): String =
         value.toString
+    }
 
   }
 
@@ -277,7 +283,7 @@ object TimeSlots {
 
   //  Givens  //
 
-  given [A: Show]: Show[TimeSlots[A]] with
+  given [A: Show]: Show[TimeSlots[A]] with {
     def show(value: TimeSlots[A]): String =
       val className = value.getClass.getSimpleName
 
@@ -302,29 +308,34 @@ object TimeSlots {
             ",\n",
             "\n)",
           )
+  }
 
-  given [A]: Eq[TimeSlots[A]] with
+  given [A]: Eq[TimeSlots[A]] with {
     def eqv(x: TimeSlots[A], y: TimeSlots[A]): Boolean =
       x.equals(y)
+  }
 
-  given Functor[TimeSlots] with
+  given Functor[TimeSlots] with {
     def map[A, B](fa: TimeSlots[A])(f: A => B): TimeSlots[B] =
       fa.map { case (_, a) => f(a) }
+  }
 
-  given [A]: Semigroup[TimeSlots[A]] with
+  given [A]: Semigroup[TimeSlots[A]] with {
     def combine(x: TimeSlots[A], y: TimeSlots[A]): TimeSlots[A] =
       x.combine(y)
+  }
 
   //  OffsetDateTime  //
 
   private given Ordering[OffsetDateTime] =
     Ordering.by(_.toEpochSecond())
 
-  extension (self: OffsetDateTime)
+  extension (self: OffsetDateTime) {
     def <(other: OffsetDateTime): Boolean   = self.isBefore(other)
     def <=(other: OffsetDateTime): Boolean  = self.isBefore(other) || self.isEqual(other)
     def ===(other: OffsetDateTime): Boolean = self.isEqual(other)
     def >=(other: OffsetDateTime): Boolean  = self.isAfter(other) || self.isEqual(other)
     def >(other: OffsetDateTime): Boolean   = self.isAfter(other)
+  }
 
 }

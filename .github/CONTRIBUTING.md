@@ -61,7 +61,7 @@ All these test must pass for the PR to be accepted.
 If you write any code, be sure to write the tests that go with it and, before pushing anything, be
 sure to check that the tests are OK by running `sbt +test`.
 
-Code styling is checked by two tools that run in automatic: scalafmt and scalafix. To run them both
+Code styling is checked by two tools that run in automatic: Dixtra and Scalafix. To run them both
 before pushing you can use `sbt styleApply`.
 
 The API documentation is also an important part of Tado4s because it helps developers understand

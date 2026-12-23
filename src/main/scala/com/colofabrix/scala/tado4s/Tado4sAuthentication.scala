@@ -41,19 +41,18 @@ final class Tado4sAuthentication[F[_]: Async] private (
    */
   def authenticate(initialRefreshToken: TadoRefreshToken): F[Unit] =
     Deferred[F, Either[Throwable, AuthenticatedData[F]]].flatMap { gate =>
-      atomicState.modify {
-        case AuthState.Unauthenticated() =>
-          (AuthState.Authenticating(gate), doInitialAuth(gate, initialRefreshToken))
-
-        case AuthState.Authenticating(existingGate) =>
-          (AuthState.Authenticating(existingGate), waitOnGate(existingGate).void)
-
-        case state @ AuthState.Authenticated(_) =>
-          (state, logger.debug("Already authenticated, skipping"))
-
-        case state @ AuthState.Refreshing(_, existingGate) =>
-          (state, waitOnGate(existingGate).void)
-      }.flatten
+      atomicState
+        .modify {
+          case AuthState.Unauthenticated() =>
+            (AuthState.Authenticating(gate), doInitialAuth(gate, initialRefreshToken))
+          case AuthState.Authenticating(existingGate) =>
+            (AuthState.Authenticating(existingGate), waitOnGate(existingGate).void)
+          case state @ AuthState.Authenticated(_) =>
+            (state, logger.debug("Already authenticated, skipping"))
+          case state @ AuthState.Refreshing(_, existingGate) =>
+            (state, waitOnGate(existingGate).void)
+        }
+        .flatten
     }
 
   /**
@@ -71,50 +70,49 @@ final class Tado4sAuthentication[F[_]: Async] private (
    * Get an authenticated HTTP client.
    */
   def getAuthenticatedClient(): F[Client[F]] =
-    atomicState.get.flatMap {
-      case AuthState.Authenticated(data) if !data.authToken.isExpired =>
-        logger.trace("Returning cached authenticated client") >>
-        data.client.pure[F]
-
-      case AuthState.Authenticated(data) =>
-        logger.debug("Token expired, initiating refresh") >>
-        transitionToRefreshing(data)
-
-      case AuthState.Authenticating(gate) =>
-        logger.debug("Authentication in progress, waiting...") >>
-        waitOnGate(gate).map(_.client)
-
-      case AuthState.Refreshing(_, gate) =>
-        logger.debug("Refresh in progress, waiting...") >>
-        waitOnGate(gate).map(_.client)
-
-      case AuthState.Unauthenticated() =>
-        Tado4sError("Not authenticated. Call authenticate() first.").raiseError
-    }
+    atomicState
+      .get
+      .flatMap {
+        case AuthState.Authenticated(data) if !data.authToken.isExpired =>
+          logger.trace("Returning cached authenticated client") >>
+          data.client.pure[F]
+        case AuthState.Authenticated(data) =>
+          logger.debug("Token expired, initiating refresh") >>
+          transitionToRefreshing(data)
+        case AuthState.Authenticating(gate) =>
+          logger.debug("Authentication in progress, waiting...") >>
+          waitOnGate(gate).map(_.client)
+        case AuthState.Refreshing(_, gate) =>
+          logger.debug("Refresh in progress, waiting...") >>
+          waitOnGate(gate).map(_.client)
+        case AuthState.Unauthenticated() =>
+          Tado4sError("Not authenticated. Call authenticate() first.").raiseError
+      }
 
   // Wait on a gate and rethrow any errors
   private def waitOnGate(gate: Gate[F]): F[AuthenticatedData[F]] =
-    gate.get.flatMap {
-      case Right(data) => data.pure[F]
-      case Left(error) => error.raiseError
-    }
+    gate
+      .get
+      .flatMap {
+        case Right(data) => data.pure[F]
+        case Left(error) => error.raiseError
+      }
 
   // Transition from Authenticated to Refreshing state. Uses atomic modify to ensure only one fiber becomes the leader.
   private def transitionToRefreshing(currentData: AuthenticatedData[F]): F[Client[F]] =
     Deferred[F, Either[Throwable, AuthenticatedData[F]]].flatMap { gate =>
-      atomicState.modify {
-        case AuthState.Authenticated(data) if data.authToken.isExpired =>
-          (AuthState.Refreshing(data, gate), doRefreshAsLeader(gate, data))
-
-        case AuthState.Refreshing(_, existingGate) =>
-          (AuthState.Refreshing(currentData, existingGate), waitOnGate(existingGate).map(_.client))
-
-        case state @ AuthState.Authenticated(data) =>
-          (state, data.client.pure[F])
-
-        case state =>
-          (state, Tado4sError(s"Invalid state for refresh: $state").raiseError)
-      }.flatten
+      atomicState
+        .modify {
+          case AuthState.Authenticated(data) if data.authToken.isExpired =>
+            (AuthState.Refreshing(data, gate), doRefreshAsLeader(gate, data))
+          case AuthState.Refreshing(_, existingGate) =>
+            (AuthState.Refreshing(currentData, existingGate), waitOnGate(existingGate).map(_.client))
+          case state @ AuthState.Authenticated(data) =>
+            (state, data.client.pure[F])
+          case state =>
+            (state, Tado4sError(s"Invalid state for refresh: $state").raiseError)
+        }
+        .flatten
     }
 
   /* Leader performs initial authentication.
@@ -177,7 +175,7 @@ final class Tado4sAuthentication[F[_]: Async] private (
     storedToken: Option[TadoRefreshToken],
     initialToken: Option[TadoRefreshToken],
   ): Option[TadoRefreshToken] =
-    (storedToken, initialToken) match
+    (storedToken, initialToken) match {
       case (Some(stored), Some(initial)) =>
         if stored.issueTime.isAfter(initial.issueTime) then Some(stored) else Some(initial)
       case (Some(stored), None) =>
@@ -186,6 +184,7 @@ final class Tado4sAuthentication[F[_]: Async] private (
         Some(initial)
       case (None, None) =>
         None
+    }
 
   private def refreshRequest(refreshToken: TadoRefreshToken): F[(TadoAuthToken, TadoRefreshToken)] =
     val requestBody =
@@ -205,7 +204,8 @@ final class Tado4sAuthentication[F[_]: Async] private (
       issueTime       = now.minusSeconds(5)
       newAuthToken    = TadoAuthToken(authResponse.access_token, expiry)
       newRefreshToken = TadoRefreshToken(authResponse.refresh_token, issueTime)
-    yield (newAuthToken, newRefreshToken)
+    yield
+      (newAuthToken, newRefreshToken)
 
   private def buildHttpClient(authToken: TadoAuthToken): Client[F] =
     BearerTokenAuthClient[F](authToken.bearerToken) {
